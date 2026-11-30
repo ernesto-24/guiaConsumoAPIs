@@ -1,0 +1,27 @@
+package com.upb.pokeapi.data
+
+import com.upb.pokeapi.data.remote.PokemonDetailDto
+import com.upb.pokeapi.data.remote.PokemonItemDto
+import com.upb.pokeapi.model.Estadistica
+import com.upb.pokeapi.model.PokemonDetalle
+import com.upb.pokeapi.model.PokemonResumen
+
+// Las imagenes oficiales estan en GitHub y se arman con el id del pokemon.
+private fun urlImagen(id: Int): String =
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png"
+
+fun PokemonItemDto.aResumen(): PokemonResumen {
+    val id = url.trimEnd('/').substringAfterLast('/').toInt()       // ".../pokemon/25/" -> 25
+    return PokemonResumen(id = id, nombre = name, imagenUrl = urlImagen(id))
+}
+
+fun PokemonDetailDto.aDetalle(): PokemonDetalle =
+    PokemonDetalle(
+        id = id,
+        nombre = name,
+        imagenUrl = urlImagen(id),
+        alturaMetros = height / 10.0,
+        pesoKg = weight / 10.0,
+        tipos = types.map { it.type.name },
+        estadisticas = stats.map { Estadistica(nombre = it.stat.name, valor = it.baseStat) }
+    )

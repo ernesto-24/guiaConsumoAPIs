@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "guiaConsumoAPIs"
+rootProject.name = "PokeApi"
 include(":app")
