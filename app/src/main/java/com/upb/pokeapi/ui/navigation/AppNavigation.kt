@@ -8,10 +8,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.upb.pokeapi.ui.detail.PokemonDetailScreen
 import com.upb.pokeapi.ui.detail.PokemonDetailViewModel
+import com.upb.pokeapi.ui.favoritos.FavoritosScreen
 import com.upb.pokeapi.ui.list.PokemonListScreen
 
 private const val RUTA_LISTA = "lista"
 private const val RUTA_DETALLE = "detalle"
+private const val RUTA_FAVORITOS = "favoritos"
 
 @Composable
 fun AppNavigation() {
@@ -20,6 +22,13 @@ fun AppNavigation() {
     NavHost(navController = navController, startDestination = RUTA_LISTA) {
         composable(RUTA_LISTA) {
             PokemonListScreen(
+                onPokemonClick = { nombre -> navController.navigate("$RUTA_DETALLE/$nombre") },
+                onVerFavoritos = { navController.navigate(RUTA_FAVORITOS) }
+            )
+        }
+        composable(RUTA_FAVORITOS) {
+            FavoritosScreen(
+                onVolver = { navController.popBackStack() },
                 onPokemonClick = { nombre -> navController.navigate("$RUTA_DETALLE/$nombre") }
             )
         }
