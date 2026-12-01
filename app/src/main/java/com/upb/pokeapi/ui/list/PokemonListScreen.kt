@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,8 +50,21 @@ fun PokemonListScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Pokédex") },
                 actions = {
+                    // Ejercicio 3: descarga la primera pagina y reemplaza la cache.
+                    IconButton(onClick = viewModel::actualizar) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
+                    }
+                    // Ejercicio 1: contador de favoritos sobre el corazon.
                     IconButton(onClick = onVerFavoritos) {
-                        Icon(Icons.Default.Favorite, contentDescription = "Ver favoritos")
+                        BadgedBox(
+                            badge = {
+                                if (uiState.favoritosIds.isNotEmpty()) {
+                                    Badge { Text("${uiState.favoritosIds.size}") }
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.Favorite, contentDescription = "Ver favoritos")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

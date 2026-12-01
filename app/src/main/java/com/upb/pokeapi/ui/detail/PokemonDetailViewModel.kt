@@ -29,10 +29,9 @@ class PokemonDetailViewModel(
     savedStateHandle: SavedStateHandle                 // <- ...despues SavedStateHandle
 ) : AndroidViewModel(application) {
 
-    private val repositorio =
-        PokemonRepository(PokemonDatabase.obtener(application).pokemonCacheDao())
-    private val favoritosRepositorio =
-        FavoritosRepository(PokemonDatabase.obtener(application).favoritoDao())
+    private val baseDeDatos = PokemonDatabase.obtener(application)
+    private val repositorio = PokemonRepository(baseDeDatos.pokemonCacheDao(), baseDeDatos.pokemonDetalleDao())
+    private val favoritosRepositorio = FavoritosRepository(baseDeDatos.favoritoDao())
 
     private val nombre: String = checkNotNull(savedStateHandle.get<String>(ARG_NOMBRE))
 

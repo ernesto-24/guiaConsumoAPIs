@@ -10,10 +10,13 @@ import com.upb.pokeapi.ui.detail.PokemonDetailScreen
 import com.upb.pokeapi.ui.detail.PokemonDetailViewModel
 import com.upb.pokeapi.ui.favoritos.FavoritosScreen
 import com.upb.pokeapi.ui.list.PokemonListScreen
+import com.upb.pokeapi.ui.nota.NotaScreen
+import com.upb.pokeapi.ui.nota.NotaViewModel
 
 private const val RUTA_LISTA = "lista"
 private const val RUTA_DETALLE = "detalle"
 private const val RUTA_FAVORITOS = "favoritos"
+private const val RUTA_NOTA = "nota"
 
 @Composable
 fun AppNavigation() {
@@ -29,8 +32,16 @@ fun AppNavigation() {
         composable(RUTA_FAVORITOS) {
             FavoritosScreen(
                 onVolver = { navController.popBackStack() },
-                onPokemonClick = { nombre -> navController.navigate("$RUTA_DETALLE/$nombre") }
+                onPokemonClick = { nombre -> navController.navigate("$RUTA_DETALLE/$nombre") },
+                onEditarNota = { id -> navController.navigate("$RUTA_NOTA/$id") }
             )
+        }
+        // Ejercicio 4: el {id} del favorito llega al SavedStateHandle del NotaViewModel.
+        composable(
+            route = "$RUTA_NOTA/{${NotaViewModel.ARG_ID}}",
+            arguments = listOf(navArgument(NotaViewModel.ARG_ID) { type = NavType.IntType })
+        ) {
+            NotaScreen(onVolver = { navController.popBackStack() })
         }
         // El {nombre} de la ruta llega al SavedStateHandle del PokemonDetailViewModel.
         composable(

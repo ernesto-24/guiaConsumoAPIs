@@ -10,5 +10,8 @@ data class FavoritoEntity(
     val nombre: String,
     val imagenUrl: String,
     // Momento en que se marco como favorito; sirve para ordenar.
-    val agregadoEn: Long = System.currentTimeMillis()
+    val agregadoEn: Long = System.currentTimeMillis(),
+    // Ejercicio 4: nota opcional. Es "String?" porque la columna se agrega con
+    // ALTER TABLE ... nota TEXT (sin NOT NULL): las filas viejas quedan en null.
+    val nota: String? = null
 )

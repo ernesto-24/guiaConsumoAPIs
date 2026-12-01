@@ -2,6 +2,7 @@ package com.upb.pokeapi.ui.favoritos
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.upb.pokeapi.ui.components.PokemonCard
@@ -33,6 +36,7 @@ import com.upb.pokeapi.ui.components.PokemonCard
 fun FavoritosScreen(
     onVolver: () -> Unit,
     onPokemonClick: (String) -> Unit,
+    onEditarNota: (Int) -> Unit,                    // Ejercicio 4
     viewModel: FavoritosViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -44,6 +48,15 @@ fun FavoritosScreen(
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+                actions = {
+                    // Ejercicio 2: alterna entre ordenar por fecha y por nombre.
+                    TextButton(onClick = viewModel::alternarOrden) {
+                        Text(
+                            text = if (uiState.ordenadoPorNombre) "Por fecha" else "Por nombre",
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -74,13 +87,28 @@ fun FavoritosScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(uiState.favoritos, key = { it.id }) { pokemon ->
-                    PokemonCard(
-                        pokemon = pokemon,
-                        esFavorito = true,
-                        onClick = { onPokemonClick(pokemon.nombre) },
-                        onFavoritoClick = { viewModel.quitar(pokemon) }
-                    )
+                items(uiState.favoritos, key = { it.pokemon.id }) { favorito ->
+                    Column {
+                        PokemonCard(
+                            pokemon = favorito.pokemon,
+                            esFavorito = true,
+                            onClick = { onPokemonClick(favorito.pokemon.nombre) },
+                            onFavoritoClick = { viewModel.quitar(favorito) }
+                        )
+                        // Ejercicio 4: la nota (si hay) y el boton para editarla.
+                        favorito.nota?.let { nota ->
+                            Text(
+                                text = nota,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                        TextButton(onClick = { onEditarNota(favorito.pokemon.id) }) {
+                            Text(if (favorito.nota == null) "Agregar nota" else "Editar nota")
+                        }
+                    }
                 }
             }
         }

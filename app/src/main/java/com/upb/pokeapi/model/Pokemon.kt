@@ -23,3 +23,9 @@ data class Estadistica(
     val nombre: String,
     val valor: Int
 )
+
+/** Ejercicio 4: un favorito con la nota que escribio el usuario (puede no tener). */
+data class Favorito(
+    val pokemon: PokemonResumen,
+    val nota: String?
+)

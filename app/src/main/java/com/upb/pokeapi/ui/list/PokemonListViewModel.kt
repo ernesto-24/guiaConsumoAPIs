@@ -21,55 +21,88 @@ data class PokemonListUiState(
     val cargando: Boolean = false,
     val error: String? = null,
     val hayMas: Boolean = true,
-    val favoritosIds: Set<Int> = emptySet()          // <- NUEVO
+    val favoritosIds: Set<Int> = emptySet()
+)
+
+// Lo unico que el ViewModel maneja por su cuenta: el estado de la conexion con la API.
+private data class EstadoRed(
+    val cargando: Boolean = true,
+    val error: String? = null,
+    val hayMas: Boolean = true
 )
 
 class PokemonListViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repositorio =
-        PokemonRepository(PokemonDatabase.obtener(application).pokemonCacheDao())
-    private val favoritosRepositorio =
-        FavoritosRepository(PokemonDatabase.obtener(application).favoritoDao())
+    private val baseDeDatos = PokemonDatabase.obtener(application)
+    private val repositorio = PokemonRepository(baseDeDatos.pokemonCacheDao(), baseDeDatos.pokemonDetalleDao())
+    private val favoritosRepositorio = FavoritosRepository(baseDeDatos.favoritoDao())
 
-    // Estado que viene de la API (privado: solo este ViewModel lo modifica).
-    private val _estadoApi = MutableStateFlow(PokemonListUiState())
+    private val _estadoRed = MutableStateFlow(EstadoRed())
 
-    // Lo que ve la pantalla = estado de la API + ids favoritos que emite Room.
     val uiState: StateFlow<PokemonListUiState> = combine(
-        _estadoApi,
-        favoritosRepositorio.observarIds()
-    ) { estadoApi, ids ->
-        estadoApi.copy(favoritosIds = ids)
+        repositorio.observarPokemones(),          // 1. la lista guardada en Room
+        _estadoRed,                               // 2. cargando / error / hay mas
+        favoritosRepositorio.observarIds()        // 3. los favoritos
+    ) { pokemones, red, favoritosIds ->
+        PokemonListUiState(
+            pokemones = pokemones,
+            cargando = red.cargando,
+            error = red.error,
+            hayMas = red.hayMas,
+            favoritosIds = favoritosIds
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = PokemonListUiState(cargando = true)
     )
 
-    init { cargarMas() }
+    init {
+        viewModelScope.launch {
+            if (repositorio.hayPokemonesGuardados()) {
+                // Ya hay datos: se muestran al instante y NO se llama a la API.
+                _estadoRed.update { it.copy(cargando = false) }
+            } else {
+                // Primera vez (cache vacia): hay que descargar la primera pagina.
+                pedirSiguientePagina()
+            }
+        }
+    }
 
     fun cargarMas() {
-        val estadoActual = _estadoApi.value
-        if (estadoActual.cargando || !estadoActual.hayMas) return
+        val red = _estadoRed.value
+        if (red.cargando || !red.hayMas) return
 
-        _estadoApi.update { it.copy(cargando = true, error = null) }
+        _estadoRed.update { it.copy(cargando = true, error = null) }
+        viewModelScope.launch { pedirSiguientePagina() }
+    }
 
+    // Ejercicio 3: vuelve a descargar la primera pagina y reemplaza lo guardado.
+    // Si falla la red, la cache NO se toca y solo se muestra el error.
+    fun actualizar() {
+        if (_estadoRed.value.cargando) return
+
+        _estadoRed.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
-            val resultado = repositorio.obtenerPokemones(
-                limite = TAMANO_PAGINA,
-                desplazamiento = estadoActual.pokemones.size
-            )
-            when (resultado) {
-                is Resultado.Exito -> _estadoApi.update {
-                    it.copy(
-                        pokemones = it.pokemones + resultado.datos,
-                        cargando = false,
-                        hayMas = resultado.datos.size == TAMANO_PAGINA
-                    )
+            when (val resultado = repositorio.actualizarCache(TAMANO_PAGINA)) {
+                is Resultado.Exito -> _estadoRed.update {
+                    it.copy(cargando = false, error = null, hayMas = resultado.datos == TAMANO_PAGINA)
                 }
-                is Resultado.Error -> _estadoApi.update {
+                is Resultado.Error -> _estadoRed.update {
                     it.copy(cargando = false, error = resultado.mensaje)
                 }
+            }
+        }
+    }
+
+    private suspend fun pedirSiguientePagina() {
+        // El resultado NO trae la lista: el repositorio la guarda en Room y Room la emite sola.
+        when (val resultado = repositorio.cargarSiguientePagina(TAMANO_PAGINA)) {
+            is Resultado.Exito -> _estadoRed.update {
+                it.copy(cargando = false, error = null, hayMas = resultado.datos == TAMANO_PAGINA)
+            }
+            is Resultado.Error -> _estadoRed.update {
+                it.copy(cargando = false, error = resultado.mensaje)
             }
         }
     }

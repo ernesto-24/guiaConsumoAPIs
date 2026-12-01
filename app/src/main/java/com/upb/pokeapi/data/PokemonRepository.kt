@@ -1,6 +1,7 @@
 package com.upb.pokeapi.data
 
 import com.upb.pokeapi.data.local.PokemonCacheDao
+import com.upb.pokeapi.data.local.PokemonDetalleDao
 import com.upb.pokeapi.data.remote.PokeApiService
 import com.upb.pokeapi.data.remote.RetrofitClient
 import com.upb.pokeapi.model.PokemonDetalle
@@ -14,6 +15,7 @@ import java.io.IOException
 
 class PokemonRepository(
     private val cacheDao: PokemonCacheDao,
+    private val detalleDao: PokemonDetalleDao,
     private val api: PokeApiService = RetrofitClient.api
 ) {
 
@@ -32,8 +34,24 @@ class PokemonRepository(
         nuevos.size
     }
 
-    suspend fun obtenerPokemon(nombre: String): Resultado<PokemonDetalle> =
-        llamarApi { api.obtenerPokemon(nombre).aDetalle() }
+    // Ejercicio 3: primero la red; solo si llego bien se borra y se reemplaza la cache.
+    // Si la llamada falla, se lanza la excepcion ANTES de tocar Room: lo guardado no se pierde.
+    suspend fun actualizarCache(limite: Int): Resultado<Int> = llamarApi {
+        val nuevos = api.obtenerPokemones(limite, 0).results.map { it.aResumen() }
+        cacheDao.reemplazarTodos(nuevos.map { it.aEntidadCache() })
+        nuevos.size
+    }
+
+    // Ejercicio 5: si el detalle ya esta guardado se devuelve sin llamar a la API;
+    // si no, se descarga y se guarda para la proxima vez (con o sin internet).
+    suspend fun obtenerPokemon(nombre: String): Resultado<PokemonDetalle> {
+        detalleDao.obtenerPorNombre(nombre)?.let { return Resultado.Exito(it.aDetalle()) }
+        return llamarApi {
+            val detalle = api.obtenerPokemon(nombre).aDetalle()
+            detalleDao.insertar(detalle.aEntidad())
+            detalle
+        }
+    }
 
     // Ejecuta la llamada y traduce las excepciones a un Resultado que la pantalla entiende.
     private suspend fun <T> llamarApi(bloque: suspend () -> T): Resultado<T> =
