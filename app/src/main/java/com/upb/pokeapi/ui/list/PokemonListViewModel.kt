@@ -26,7 +26,8 @@ data class PokemonListUiState(
 
 class PokemonListViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repositorio = PokemonRepository()
+    private val repositorio =
+        PokemonRepository(PokemonDatabase.obtener(application).pokemonCacheDao())
     private val favoritosRepositorio =
         FavoritosRepository(PokemonDatabase.obtener(application).favoritoDao())
 

@@ -29,7 +29,8 @@ class PokemonDetailViewModel(
     savedStateHandle: SavedStateHandle                 // <- ...despues SavedStateHandle
 ) : AndroidViewModel(application) {
 
-    private val repositorio = PokemonRepository()
+    private val repositorio =
+        PokemonRepository(PokemonDatabase.obtener(application).pokemonCacheDao())
     private val favoritosRepositorio =
         FavoritosRepository(PokemonDatabase.obtener(application).favoritoDao())
 

@@ -1,18 +1,36 @@
 package com.upb.pokeapi.data
 
+import com.upb.pokeapi.data.local.PokemonCacheDao
 import com.upb.pokeapi.data.remote.PokeApiService
 import com.upb.pokeapi.data.remote.RetrofitClient
 import com.upb.pokeapi.model.PokemonDetalle
 import com.upb.pokeapi.model.PokemonResumen
 import com.upb.pokeapi.util.Resultado
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
 import java.io.IOException
 
-class PokemonRepository(private val api: PokeApiService = RetrofitClient.api) {
+class PokemonRepository(
+    private val cacheDao: PokemonCacheDao,
+    private val api: PokeApiService = RetrofitClient.api
+) {
 
-    suspend fun obtenerPokemones(limite: Int, desplazamiento: Int): Resultado<List<PokemonResumen>> =
-        llamarApi { api.obtenerPokemones(limite, desplazamiento).results.map { it.aResumen() } }
+    // La lista que ve el usuario: lo que haya guardado en Room, con o sin internet.
+    fun observarPokemones(): Flow<List<PokemonResumen>> =
+        cacheDao.observarTodos().map { entidades -> entidades.map { it.aResumen() } }
+
+    suspend fun hayPokemonesGuardados(): Boolean = cacheDao.contar() > 0
+
+    // Pide la pagina que sigue a la API y la GUARDA en Room. No devuelve la lista:
+    // Room la emite sola. Devuelve cuantos pokemones llegaron.
+    suspend fun cargarSiguientePagina(limite: Int): Resultado<Int> = llamarApi {
+        val desplazamiento = cacheDao.contar()    // lo ya guardado = punto de partida
+        val nuevos = api.obtenerPokemones(limite, desplazamiento).results.map { it.aResumen() }
+        cacheDao.insertarTodos(nuevos.map { it.aEntidadCache() })
+        nuevos.size
+    }
 
     suspend fun obtenerPokemon(nombre: String): Resultado<PokemonDetalle> =
         llamarApi { api.obtenerPokemon(nombre).aDetalle() }
