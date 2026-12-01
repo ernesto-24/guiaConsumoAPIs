@@ -1,6 +1,7 @@
 package com.upb.pokeapi.data
 
 import com.upb.pokeapi.data.local.FavoritoEntity
+import com.upb.pokeapi.data.local.PokemonCacheEntity
 import com.upb.pokeapi.data.remote.PokemonDetailDto
 import com.upb.pokeapi.data.remote.PokemonItemDto
 import com.upb.pokeapi.model.Estadistica
@@ -32,3 +33,9 @@ fun FavoritoEntity.aResumen(): PokemonResumen =
 
 fun PokemonResumen.aEntidad(): FavoritoEntity =
     FavoritoEntity(id = id, nombre = nombre, imagenUrl = imagenUrl)
+
+fun PokemonCacheEntity.aResumen(): PokemonResumen =
+    PokemonResumen(id = id, nombre = nombre, imagenUrl = imagenUrl)
+
+fun PokemonResumen.aEntidadCache(): PokemonCacheEntity =
+    PokemonCacheEntity(id = id, nombre = nombre, imagenUrl = imagenUrl)
